@@ -1,0 +1,5 @@
+Run the application
+python run.py
+
+Host: host@demo.com / password123
+Guest: guest@demo.com / password123

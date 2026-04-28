@@ -1,0 +1,126 @@
+{% extends "base.html" %}
+{% block title %}Host Dashboard{% endblock %}
+
+{% block content %}
+<div class="dashboard-layout">
+    <div class="dashboard-header">
+        <div>
+            <h1 class="dashboard-title">Welcome back, {{ current_user.name }} 👋</h1>
+            <p style="color:var(--gray-500);margin-top:4px;">Here's how your listings are performing</p>
+        </div>
+        <a href="{{ url_for('listings.create') }}" class="btn btn-primary">
+            <i class="fas fa-plus"></i> New listing
+        </a>
+    </div>
+
+    <!-- Stats -->
+    <div class="stats-grid">
+        <div class="stat-card">
+            <div class="stat-icon pink"><i class="fas fa-home"></i></div>
+            <div class="stat-value">{{ properties|length }}</div>
+            <div class="stat-label">Active listings</div>
+        </div>
+        <div class="stat-card">
+            <div class="stat-icon green"><i class="fas fa-dollar-sign"></i></div>
+            <div class="stat-value">${{ "%.0f"|format(total_earnings) }}</div>
+            <div class="stat-label">Total earnings</div>
+        </div>
+        <div class="stat-card">
+            <div class="stat-icon blue"><i class="fas fa-calendar-check"></i></div>
+            <div class="stat-value">{{ upcoming_count }}</div>
+            <div class="stat-label">Upcoming stays</div>
+        </div>
+        <div class="stat-card">
+            <div class="stat-icon orange"><i class="fas fa-star"></i></div>
+            {% set total_reviews = properties|sum(attribute='review_count') %}
+            <div class="stat-value">{{ total_reviews }}</div>
+            <div class="stat-label">Total reviews</div>
+        </div>
+    </div>
+
+    <!-- Listings -->
+    <div class="table-card-header" style="margin-bottom:16px;">
+        <span style="font-size:1.2rem;font-weight:700;">Your Listings</span>
+    </div>
+    {% if properties %}
+    <div class="listings-cards">
+        {% for prop in properties %}
+        <div class="listing-manage-card">
+            <div class="listing-manage-img">
+                {% if prop.cover_image and prop.cover_image != 'default_property.jpg' %}
+                <img src="{{ url_for('static', filename='uploads/' + prop.cover_image) }}" alt="{{ prop.title }}">
+                {% else %}
+                <div
+                    style="width:100%;height:100%;display:flex;align-items:center;justify-content:center;background:var(--gray-200);font-size:2rem;color:var(--gray-300);aspect-ratio:16/9;">
+                    <i class="fas fa-home"></i>
+                </div>
+                {% endif %}
+            </div>
+            <div class="listing-manage-body">
+                <div class="listing-manage-title">{{ prop.title }}</div>
+                <div class="listing-manage-meta">
+                    {{ prop.city }}, {{ prop.country }} ·
+                    ${{ "%.0f"|format(prop.price_per_night) }}/night ·
+                    {% if prop.avg_rating > 0 %}<i class="fas fa-star" style="color:var(--dark);font-size:0.8rem;"></i>
+                    {{ prop.avg_rating }}{% else %}No reviews{% endif %}
+                </div>
+                <div class="listing-manage-actions">
+                    <a href="{{ url_for('listings.detail', id=prop.id) }}" class="btn btn-sm btn-outline">View</a>
+                    <a href="{{ url_for('listings.edit', id=prop.id) }}" class="btn btn-sm btn-dark">Edit</a>
+                </div>
+            </div>
+        </div>
+        {% endfor %}
+    </div>
+    {% else %}
+    <div class="empty-state">
+        <i class="fas fa-home"></i>
+        <h3>No listings yet</h3>
+        <p>Create your first listing to start earning</p>
+        <a href="{{ url_for('listings.create') }}" class="btn btn-primary mt-16"><i class="fas fa-plus"></i> Create
+            listing</a>
+    </div>
+    {% endif %}
+
+    <!-- Recent Bookings -->
+    {% if recent_bookings %}
+    <div class="table-card mt-24">
+        <div class="table-card-header">
+            <span>Recent Bookings</span>
+        </div>
+        <div style="overflow-x:auto;">
+            <table class="data-table">
+                <thead>
+                    <tr>
+                        <th>Guest</th>
+                        <th>Property</th>
+                        <th>Dates</th>
+                        <th>Guests</th>
+                        <th>Total</th>
+                        <th>Status</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for booking in recent_bookings %}
+                    <tr>
+                        <td><strong>{{ booking.guest.name }}</strong><br><span
+                                style="font-size:0.8rem;color:var(--gray-500);">{{ booking.guest.email }}</span></td>
+                        <td><a href="{{ url_for('listings.detail', id=booking.property_id) }}"
+                                style="color:var(--dark);font-weight:500;">{{ booking.property.title[:35] }}{% if
+                                booking.property.title|length > 35 %}…{% endif %}</a></td>
+                        <td>{{ booking.check_in | datefmt('%b %-d') }} – {{ booking.check_out | datefmt('%b %-d, %Y')}}
+                            <br><span style="font-size:0.8rem;color:var(--gray-500);">{{ booking.nights }} night{{ 's'
+                                if booking.nights != 1 }}</span>
+                        </td>
+                        <td>{{ booking.guests }}</td>
+                        <td><strong>${{ "%.2f"|format(booking.total_price) }}</strong></td>
+                        <td><span class="badge badge-{{ booking.status }}">{{ booking.status }}</span></td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+    {% endif %}
+</div>
+{% endblock %}

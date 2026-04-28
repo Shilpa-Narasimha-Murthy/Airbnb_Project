@@ -1,0 +1,172 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>{% block title %}Airbnb Clone{% endblock %} | Airbnb</title>
+  <meta name="description" content="{% block meta_desc %}Find your next perfect stay. Book unique homes, rooms, and experiences around the world.{% endblock %}">
+  <!-- Font Awesome -->
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css" />
+  <!-- Flatpickr Date Picker -->
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/flatpickr/dist/flatpickr.min.css" />
+  <!-- Leaflet Maps -->
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+  <!-- Main CSS -->
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/main.css') }}" />
+  {% block extra_css %}{% endblock %}
+</head>
+<body>
+
+<!-- NAVBAR -->
+<nav class="navbar" id="navbar">
+  <a href="{{ url_for('listings.index') }}" class="nav-logo">
+    <img src="{{ url_for('static', filename='assets/Truvana Insurance logo.png') }}" alt="Truvana Logo" class="nav-logo-img">
+  </a>
+
+  <!-- Desktop Search -->
+  <form action="{{ url_for('listings.search') }}" method="GET" class="nav-search" id="navSearchForm">
+    <div class="nav-search-field">
+      <label class="nav-search-label">Where</label>
+      <input class="nav-search-input" name="city" placeholder="Search destinations" value="{{ request.args.get('city', '') }}" autocomplete="off">
+    </div>
+    <div class="nav-search-field">
+      <label class="nav-search-label">Check in</label>
+      <input class="nav-search-input" name="check_in" id="navCheckIn" placeholder="Add dates" readonly>
+    </div>
+    <div class="nav-search-field">
+      <label class="nav-search-label">Check out</label>
+      <input class="nav-search-input" name="check_out" id="navCheckOut" placeholder="Add dates" readonly>
+    </div>
+    <div class="nav-search-field" style="border-right:none;">
+      <label class="nav-search-label">Guests</label>
+      <input class="nav-search-input" name="guests" type="number" min="1" placeholder="Add guests" value="1">
+    </div>
+    <button type="submit" class="nav-search-btn">
+      <i class="fas fa-search"></i> Search
+    </button>
+  </form>
+
+  <!-- Right Nav -->
+  <div class="nav-right">
+    {% if current_user.is_authenticated %}
+      {% if current_user.is_host %}
+        <a href="{{ url_for('listings.create') }}" class="nav-host-btn">Airbnb your home</a>
+      {% else %}
+        <a href="{{ url_for('listings.create') }}" class="nav-host-btn">Become a host</a>
+      {% endif %}
+      <div class="nav-user-btn" id="userMenuBtn" onclick="toggleUserMenu(event)">
+        <i class="fas fa-bars nav-menu-icon"></i>
+        <img src="{{ url_for('static', filename='uploads/' + current_user.avatar) if current_user.avatar != 'default_avatar.png' else 'https://ui-avatars.com/api/?name=' + current_user.name + '&background=FF385C&color=fff&size=64' }}" alt="{{ current_user.name }}" class="nav-avatar">
+        <div class="nav-dropdown" id="userDropdown">
+          <div style="padding:14px 20px;font-weight:700;font-size:0.9rem;">{{ current_user.name }}</div>
+          <div class="nav-dropdown-divider"></div>
+          <a href="{{ url_for('bookings.trips') }}" class="nav-dropdown-item"><i class="fas fa-suitcase" style="width:20px;margin-right:6px;"></i>My Trips</a>
+          <a href="{{ url_for('wishlist.view') }}" class="nav-dropdown-item"><i class="fas fa-heart" style="width:20px;margin-right:6px;"></i>Wishlists</a>
+          <a href="{{ url_for('dashboard.profile') }}" class="nav-dropdown-item"><i class="fas fa-user" style="width:20px;margin-right:6px;"></i>Profile</a>
+          {% if current_user.is_host %}
+          <div class="nav-dropdown-divider"></div>
+          <a href="{{ url_for('dashboard.host') }}" class="nav-dropdown-item"><i class="fas fa-home" style="width:20px;margin-right:6px;"></i>Host Dashboard</a>
+          <a href="{{ url_for('listings.create') }}" class="nav-dropdown-item"><i class="fas fa-plus" style="width:20px;margin-right:6px;"></i>Create Listing</a>
+          {% endif %}
+          <div class="nav-dropdown-divider"></div>
+          <a href="{{ url_for('auth.logout') }}" class="nav-dropdown-item danger"><i class="fas fa-sign-out-alt" style="width:20px;margin-right:6px;"></i>Log out</a>
+        </div>
+      </div>
+    {% else %}
+      <a href="{{ url_for('auth.register') }}" class="nav-host-btn">Sign up</a>
+      <a href="{{ url_for('auth.login') }}" class="btn btn-dark btn-pill btn-sm">Log in</a>
+    {% endif %}
+    <button class="nav-mobile-toggle" onclick="toggleMobileMenu()">
+      <i class="fas fa-bars"></i>
+    </button>
+  </div>
+</nav>
+
+<!-- FLASH MESSAGES -->
+<div class="flash-container" id="flashContainer">
+  {% with messages = get_flashed_messages(with_categories=true) %}
+    {% for category, message in messages %}
+      <div class="flash-msg {{ category }}" id="flash-{{ loop.index }}">
+        <i class="fas {% if category == 'success' %}fa-check-circle{% elif category == 'danger' %}fa-times-circle{% elif category == 'warning' %}fa-exclamation-circle{% else %}fa-info-circle{% endif %}"></i>
+        <span>{{ message }}</span>
+        <button class="flash-close" onclick="this.parentElement.remove()">×</button>
+      </div>
+    {% endfor %}
+  {% endwith %}
+</div>
+
+<!-- MAIN CONTENT -->
+<main>
+  {% block content %}{% endblock %}
+</main>
+
+<!-- FOOTER -->
+{% block show_footer %}
+<footer class="footer">
+  <div class="footer-grid">
+    <div class="footer-col">
+      <div class="footer-col-title">Support</div>
+      <a href="#">Help Centre</a>
+      <a href="#">AirCover</a>
+      <a href="#">Anti-discrimination</a>
+      <a href="#">Disability support</a>
+      <a href="#">Cancellation options</a>
+    </div>
+    <div class="footer-col">
+      <div class="footer-col-title">Community</div>
+      <a href="#">Airbnb.org: disaster relief</a>
+      <a href="#">Support Afghan refugees</a>
+      <a href="#">Celebrating diversity</a>
+    </div>
+    <div class="footer-col">
+      <div class="footer-col-title">Hosting</div>
+      <a href="{{ url_for('listings.create') }}">Airbnb your home</a>
+      <a href="{{ url_for('listings.create') }}">AirCover for Hosts</a>
+      <a href="#">Explore hosting resources</a>
+      <a href="{{ url_for('dashboard.host') }}">Host dashboard</a>
+    </div>
+    <div class="footer-col">
+      <div class="footer-col-title">Airbnb Clone</div>
+      <a href="#">Newsroom</a>
+      <a href="#">Learn about new features</a>
+      <a href="#">Letter from our founders</a>
+      <a href="#">Careers</a>
+      <a href="#">Investors</a>
+    </div>
+  </div>
+  <div class="footer-bottom">
+    <div>© 2024 Airbnb Clone, Inc. · <a href="#" style="text-decoration:underline;">Privacy</a> · <a href="#" style="text-decoration:underline;">Terms</a> · <a href="#" style="text-decoration:underline;">Sitemap</a></div>
+    <div class="footer-social">
+      <a href="#"><i class="fab fa-facebook"></i></a>
+      <a href="#"><i class="fab fa-twitter"></i></a>
+      <a href="#"><i class="fab fa-instagram"></i></a>
+    </div>
+  </div>
+</footer>
+{% endblock %}
+
+<!-- SCRIPTS -->
+<script src="https://cdn.jsdelivr.net/npm/flatpickr"></script>
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+<script src="{{ url_for('static', filename='js/main.js') }}"></script>
+<script>
+  // Initialize navbar date pickers
+  document.addEventListener('DOMContentLoaded', function() {
+    flatpickr("#navCheckIn", {
+      minDate: "today",
+      dateFormat: "Y-m-d",
+      onChange: function(selectedDates) {
+        if (selectedDates[0]) {
+          navCheckOut._flatpickr.set('minDate', selectedDates[0]);
+        }
+      }
+    });
+    const navCheckOut = document.getElementById("navCheckOut");
+    if (navCheckOut) {
+      window.navCheckOut = flatpickr(navCheckOut, { minDate: "today", dateFormat: "Y-m-d" });
+    }
+  });
+</script>
+{% block extra_js %}{% endblock %}
+</body>
+</html>

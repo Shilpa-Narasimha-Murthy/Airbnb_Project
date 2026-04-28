@@ -1,0 +1,51 @@
+{% extends "base.html" %}
+{% block title %}Sign up{% endblock %}
+
+{% block content %}
+<div class="form-page">
+    <div class="form-card">
+        <h1 class="form-title">Create your account</h1>
+        <p class="form-subtitle">Join millions of travellers and hosts on Airbnb</p>
+        <form method="POST">
+            <div class="form-group">
+                <label class="form-label" for="name">Full name</label>
+                <input type="text" id="name" name="name" class="form-control" placeholder="First and last name"
+                    required>
+            </div>
+            <div class="form-group">
+                <label class="form-label" for="email">Email address</label>
+                <input type="email" id="email" name="email" class="form-control" placeholder="you@example.com" required>
+            </div>
+            <div class="form-group">
+                <label class="form-label" for="password">Password</label>
+                <input type="password" id="password" name="password" class="form-control"
+                    placeholder="Create a password (min. 6 chars)" required minlength="6">
+            </div>
+            <div class="form-group">
+                <label class="form-label" for="confirm_password">Confirm password</label>
+                <input type="password" id="confirm_password" name="confirm_password" class="form-control"
+                    placeholder="Confirm your password" required>
+            </div>
+            <div class="form-group" style="background:var(--gray-100);border-radius:var(--radius-md);padding:16px;">
+                <label style="display:flex;align-items:flex-start;gap:12px;cursor:pointer;font-size:0.9rem;">
+                    <input type="checkbox" name="is_host" id="is_host"
+                        style="margin-top:3px;accent-color:var(--dark);width:18px;height:18px;">
+                    <div>
+                        <div style="font-weight:600;margin-bottom:2px;">I want to host on Airbnb</div>
+                        <div style="color:var(--gray-500);font-size:0.85rem;">List your space and start earning</div>
+                    </div>
+                </label>
+            </div>
+            <button type="submit" class="btn btn-primary btn-full btn-lg">Agree and continue</button>
+        </form>
+        <div style="text-align:center;margin-top:24px;font-size:0.9rem;">
+            Already have an account?
+            <a href="{{ url_for('auth.login') }}" style="font-weight:700;text-decoration:underline;">Log in</a>
+        </div>
+        <p style="font-size:0.75rem;color:var(--gray-500);margin-top:16px;text-align:center;line-height:1.5;">
+            By selecting <strong>Agree and continue</strong>, I agree to Airbnb's Terms of Service, Payments Terms of
+            Service, and acknowledge the Privacy Policy.
+        </p>
+    </div>
+</div>
+{% endblock %}

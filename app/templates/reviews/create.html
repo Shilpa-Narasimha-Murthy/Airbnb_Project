@@ -1,0 +1,99 @@
+{% extends "base.html" %}
+{% block title %}Review your stay at {{ booking.property.title }}{% endblock %}
+
+{% block content %}
+<div class="container" style="max-width: 600px; padding: 40px 20px;">
+    <div style="margin-bottom: 32px; text-align: center;">
+        <h1 style="font-size: 2rem; margin-bottom: 8px;">Review your stay</h1>
+        <p style="color: var(--gray-500);">Tell us about your experience at <strong>{{ booking.property.title }}</strong>.</p>
+    </div>
+
+    <div style="background: var(--white); border-radius: var(--radius-lg); padding: 32px; box-shadow: 0 4px 12px rgba(0,0,0,0.05); border: 1px solid var(--gray-200);">
+        <form method="POST" action="">
+            <!-- Overall Rating -->
+            <div class="form-group" style="margin-bottom: 24px;">
+                <label class="form-label" style="font-size: 1.1rem; font-weight: 600; text-align: center; display: block;">Overall Rating</label>
+                <div id="starRating" style="display: flex; justify-content: center; gap: 12px; font-size: 2.5rem; cursor: pointer; color: var(--gray-300); margin-top: 8px;">
+                    {% for i in range(1,6) %}
+                    <i class="far fa-star" data-value="{{ i }}" onclick="setRating('ratingInput', 'starRating', {{ i }})"></i>
+                    {% endfor %}
+                </div>
+                <input type="hidden" name="rating" id="ratingInput" required>
+            </div>
+
+            <hr style="border: none; border-top: 1px solid var(--gray-200); margin: 32px 0;">
+
+            <!-- Category Ratings -->
+            <h3 style="font-size: 1.1rem; font-weight: 600; margin-bottom: 20px;">Rate the details</h3>
+            
+            <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 20px; margin-bottom: 32px;">
+                <!-- Cleanliness -->
+                <div>
+                    <label class="form-label">Cleanliness</label>
+                    <div id="cleanlinessRating" style="display: flex; gap: 4px; font-size: 1.2rem; cursor: pointer; color: var(--gray-300);">
+                        {% for i in range(1,6) %}
+                        <i class="fas fa-star" style="color: #FF385C" data-value="{{ i }}" onclick="setRating('cleanlinessInput', 'cleanlinessRating', {{ i }})"></i>
+                        {% endfor %}
+                    </div>
+                    <input type="hidden" name="cleanliness" id="cleanlinessInput" value="5">
+                </div>
+                <!-- Accuracy -->
+                <div>
+                    <label class="form-label">Accuracy</label>
+                    <div id="accuracyRating" style="display: flex; gap: 4px; font-size: 1.2rem; cursor: pointer; color: var(--gray-300);">
+                        {% for i in range(1,6) %}
+                        <i class="fas fa-star" style="color: #FF385C" data-value="{{ i }}" onclick="setRating('accuracyInput', 'accuracyRating', {{ i }})"></i>
+                        {% endfor %}
+                    </div>
+                    <input type="hidden" name="accuracy" id="accuracyInput" value="5">
+                </div>
+                <!-- Location -->
+                <div>
+                    <label class="form-label">Location</label>
+                    <div id="locationRating" style="display: flex; gap: 4px; font-size: 1.2rem; cursor: pointer; color: var(--gray-300);">
+                        {% for i in range(1,6) %}
+                        <i class="fas fa-star" style="color: #FF385C" data-value="{{ i }}" onclick="setRating('locationInput', 'locationRating', {{ i }})"></i>
+                        {% endfor %}
+                    </div>
+                    <input type="hidden" name="location" id="locationInput" value="5">
+                </div>
+                <!-- Value -->
+                <div>
+                    <label class="form-label">Value</label>
+                    <div id="valueRating" style="display: flex; gap: 4px; font-size: 1.2rem; cursor: pointer; color: var(--gray-300);">
+                        {% for i in range(1,6) %}
+                        <i class="fas fa-star" style="color: #FF385C" data-value="{{ i }}" onclick="setRating('valueInput', 'valueRating', {{ i }})"></i>
+                        {% endfor %}
+                    </div>
+                    <input type="hidden" name="value" id="valueInput" value="5">
+                </div>
+            </div>
+
+            <!-- Comment -->
+            <div class="form-group" style="margin-bottom: 24px;">
+                <label class="form-label" style="font-size: 1.1rem; font-weight: 600;">Share your experience</label>
+                <p style="font-size: 0.9rem; color: var(--gray-500); margin-bottom: 8px;">What was the highlight of your stay? What could be improved for next time?</p>
+                <textarea name="comment" class="form-control" rows="5" placeholder="Include as much detail as you'd like..." required></textarea>
+            </div>
+
+            <div style="display: flex; justify-content: space-between; align-items: center; margin-top: 32px;">
+                <a href="{{ url_for('bookings.trips') }}" class="btn btn-ghost">Cancel</a>
+                <button type="submit" class="btn btn-primary btn-lg" style="padding: 12px 32px;">Submit Review</button>
+            </div>
+        </form>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+    function setRating(inputId, containerId, val) {
+        document.getElementById(inputId).value = val;
+        const stars = document.querySelectorAll(`#${containerId} i`);
+        stars.forEach((s, i) => {
+            s.className = i < val ? 'fas fa-star' : 'far fa-star';
+            s.style.color = i < val ? '#FF385C' : 'var(--gray-300)';
+        });
+    }
+</script>
+{% endblock %}

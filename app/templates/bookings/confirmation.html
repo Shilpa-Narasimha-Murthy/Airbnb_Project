@@ -1,0 +1,74 @@
+{% extends "base.html" %}
+{% block title %}Booking Confirmed!{% endblock %}
+
+{% block content %}
+<div class="confirmation-card">
+    <div class="confirmation-inner">
+        <div class="confirmation-icon"><i class="fas fa-check"></i></div>
+        <h1 class="confirmation-title">You're all set!</h1>
+        <p class="confirmation-subtitle">Your booking has been confirmed. Have an amazing trip! ✈️</p>
+
+        <div class="confirmation-details">
+            <div class="confirmation-row">
+                <span class="label">Property</span>
+                <span class="value">{{ booking.property.title }}</span>
+            </div>
+            <div class="confirmation-row">
+                <span class="label">Location</span>
+                <span class="value">{{ booking.property.city }}, {{ booking.property.country }}</span>
+            </div>
+            <div class="confirmation-row">
+                <span class="label">Check in</span>
+                <span class="value">{{ booking.check_in | datefmt('%a, %b %-d, %Y') }}</span>
+            </div>
+            <div class="confirmation-row">
+                <span class="label">Check out</span>
+                <span class="value">{{ booking.check_out | datefmt('%a, %b %-d, %Y') }}</span>
+            </div>
+            <div class="confirmation-row">
+                <span class="label">Guests</span>
+                <span class="value">{{ booking.guests }} guest{{ 's' if booking.guests != 1 }}</span>
+            </div>
+            <div class="confirmation-row">
+                <span class="label">Nights</span>
+                <span class="value">{{ booking.nights }}</span>
+            </div>
+            <hr style="margin:10px 0;border:none;border-top:1px solid var(--gray-200);">
+            <div class="confirmation-row">
+                <span class="label">Base price</span>
+                <span class="value">${{ "%.2f"|format(booking.base_price) }}</span>
+            </div>
+            {% if booking.cleaning_fee > 0 %}
+            <div class="confirmation-row">
+                <span class="label">Cleaning fee</span>
+                <span class="value">${{ "%.2f"|format(booking.cleaning_fee) }}</span>
+            </div>
+            {% endif %}
+            <div class="confirmation-row">
+                <span class="label">Service fee</span>
+                <span class="value">${{ "%.2f"|format(booking.service_fee) }}</span>
+            </div>
+            <div class="confirmation-row" style="font-weight:700;font-size:1rem;margin-top:8px;">
+                <span>Total charged</span>
+                <span>${{ "%.2f"|format(booking.total_price) }}</span>
+            </div>
+        </div>
+
+        <div style="display:flex;flex-direction:column;gap:12px;">
+            <a href="{{ url_for('bookings.trips') }}" class="btn btn-dark btn-full">
+                <i class="fas fa-suitcase"></i> View my trips
+            </a>
+            <a href="{{ url_for('listings.detail', id=booking.property_id) }}" class="btn btn-outline btn-full">
+                View listing
+            </a>
+        </div>
+
+        <div
+            style="margin-top:20px;padding:16px;background:var(--gray-100);border-radius:var(--radius-md);text-align:left;">
+            <div style="font-weight:700;margin-bottom:6px;font-size:0.9rem;">📧 Booking ID #{{ booking.id }}</div>
+            <div style="font-size:0.85rem;color:var(--gray-500);">A confirmation email has been sent. Contact the host
+                if you have any questions.</div>
+        </div>
+    </div>
+</div>
+{% endblock %}

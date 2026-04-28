@@ -1,0 +1,32 @@
+{% extends "base.html" %}
+{% block title %}Log in{% endblock %}
+
+{% block content %}
+<div class="form-page">
+    <div class="form-card">
+        <h1 class="form-title">Welcome back</h1>
+        <p class="form-subtitle">Log in to your Airbnb account</p>
+        <form method="POST">
+            <div class="form-group">
+                <label class="form-label" for="email">Email address</label>
+                <input type="email" id="email" name="email" class="form-control" placeholder="you@example.com" required>
+            </div>
+            <div class="form-group">
+                <label class="form-label" for="password">Password</label>
+                <input type="password" id="password" name="password" class="form-control"
+                    placeholder="Enter your password" required>
+            </div>
+            <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:24px;">
+                <label style="display:flex;align-items:center;gap:8px;font-size:0.875rem;cursor:pointer;">
+                    <input type="checkbox" name="remember" style="accent-color:var(--dark);"> Remember me
+                </label>
+            </div>
+            <button type="submit" class="btn btn-primary btn-full btn-lg">Continue</button>
+        </form>
+        <div style="text-align:center;margin-top:24px;font-size:0.9rem;">
+            Don't have an account?
+            <a href="{{ url_for('auth.register') }}" style="font-weight:700;text-decoration:underline;">Sign up</a>
+        </div>
+    </div>
+</div>
+{% endblock %}

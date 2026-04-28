@@ -1,0 +1,49 @@
+{% extends "base.html" %}
+{% block title %}My Wishlist{% endblock %}
+
+{% block content %}
+<div class="section">
+    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:32px;">
+        <h1 class="section-title" style="margin-bottom:0;">❤️ My Wishlist</h1>
+        <a href="{{ url_for('listings.index') }}" class="btn btn-dark btn-sm">Explore more</a>
+    </div>
+
+    {% if properties %}
+    <div class="properties-grid">
+        {% for prop in properties %}
+        <div class="property-card" onclick="window.location='{{ url_for('listings.detail', id=prop.id) }}'">
+            <div class="property-img-wrap">
+                {% if prop.cover_image and prop.cover_image != 'default_property.jpg' %}
+                <img src="{{ url_for('static', filename='uploads/' + prop.cover_image) }}" alt="{{ prop.title }}"
+                    class="property-img" loading="lazy">
+                {% else %}
+                <div class="property-img-placeholder"><i class="fas fa-home"></i></div>
+                {% endif %}
+                <button class="wishlist-btn active" onclick="toggleWishlist(event, {{ prop.id }}, this)">
+                    <i class="fas fa-heart"></i>
+                </button>
+            </div>
+            <div class="property-card-body">
+                <div class="property-card-header">
+                    <div class="property-card-title">{{ prop.city }}, {{ prop.country }}</div>
+                    {% if prop.avg_rating > 0 %}
+                    <div class="property-card-rating"><i class="fas fa-star"></i> {{ prop.avg_rating }}</div>
+                    {% endif %}
+                </div>
+                <div class="property-card-location">{{ prop.title }}</div>
+                <div class="property-card-price"><strong>${{ "%.0f"|format(prop.price_per_night) }}</strong> / night
+                </div>
+            </div>
+        </div>
+        {% endfor %}
+    </div>
+    {% else %}
+    <div class="wishlist-empty">
+        <i class="fas fa-heart"></i>
+        <h3>Nothing saved yet</h3>
+        <p>As you explore, tap the ❤️ to save the places you love.</p>
+        <a href="{{ url_for('listings.index') }}" class="btn btn-dark mt-16">Start exploring</a>
+    </div>
+    {% endif %}
+</div>
+{% endblock %}

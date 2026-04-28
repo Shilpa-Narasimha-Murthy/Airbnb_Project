@@ -1,0 +1,398 @@
+{% extends "base.html" %}
+{% block title %}{{ prop.title }}{% endblock %}
+{% block meta_desc %}{{ prop.description[:160] }}{% endblock %}
+
+{% block content %}
+<div class="detail-layout">
+
+    <!-- Header -->
+    <div class="detail-header">
+        <h1 class="detail-title">{{ prop.title }}</h1>
+        <div class="detail-meta">
+            {% if prop.avg_rating > 0 %}
+            <span class="rating"><i class="fas fa-star"></i> {{ prop.avg_rating }}</span>
+            <span class="dot">·</span>
+            <a href="#reviews">{{ prop.review_count }} review{{ 's' if prop.review_count != 1 }}</a>
+            <span class="dot">·</span>
+            {% endif %}
+            <span>{{ prop.city }}, {{ prop.country }}</span>
+            {% if current_user.is_authenticated and prop.host_id == current_user.id %}
+            <span class="dot">·</span>
+            <a href="{{ url_for('listings.edit', id=prop.id) }}" style="color:var(--primary);">Edit listing</a>
+            {% endif %}
+        </div>
+    </div>
+
+    <!-- Gallery -->
+    <div class="gallery-container">
+        {% set imgs = prop.image_list %}
+        {% if imgs %}
+        <!-- Main Image -->
+        <div class="gallery-main-wrapper">
+            <img src="{{ url_for('static', filename='uploads/' + imgs[0]) }}" alt="{{ prop.title }}" class="gallery-main-img">
+        </div>
+
+        <!-- Thumbnails Grid -->
+        <div class="gallery-thumbnails">
+            {% for img in imgs[1:5] %}
+            <div class="gallery-thumb-item">
+                <img src="{{ url_for('static', filename='uploads/' + img) }}" alt="{{ prop.title }}">
+                {% if loop.index == 4 and imgs|length > 5 %}
+                <div class="gallery-thumb-overlay" onclick="openPhotoModal(event)">
+                    <i class="fas fa-th"></i>
+                    <span>Show all photos</span>
+                </div>
+                {% endif %}
+            </div>
+            {% endfor %}
+            <!-- Placeholder items if less than 5 images -->
+            {% if imgs|length < 5 %}
+                {% for i in range(5 - imgs|length) %}
+                <div class="gallery-thumb-item gallery-thumb-placeholder">
+                    <i class="fas fa-image"></i>
+                </div>
+                {% endfor %}
+            {% endif %}
+        </div>
+
+        <!-- Hidden modal for all photos -->
+        <div id="photoModal" class="photo-modal" style="display:none;">
+            <div class="photo-modal-content">
+                <button class="photo-modal-close" onclick="closePhotoModal()">&times;</button>
+                <h2>All Photos</h2>
+                <div class="photo-grid-full">
+                    {% for img in imgs %}
+                    <div class="photo-full-item">
+                        <img src="{{ url_for('static', filename='uploads/' + img) }}" alt="{{ prop.title }}">
+                    </div>
+                    {% endfor %}
+                </div>
+            </div>
+        </div>
+        {% else %}
+        <div class="gallery-main-wrapper">
+            <div class="gallery-placeholder-main"><i class="fas fa-home"></i></div>
+        </div>
+        <div class="gallery-thumbnails">
+            {% for i in range(4) %}
+            <div class="gallery-thumb-item gallery-thumb-placeholder">
+                <i class="fas fa-image"></i>
+            </div>
+            {% endfor %}
+        </div>
+        {% endif %}
+    </div>
+
+<!-- Body: Info + Booking Widget -->
+<div class="detail-body">
+    <div class="detail-info">
+
+        <!-- Host Info -->
+        <div class="detail-info-section">
+            <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:16px;">
+                <div>
+                    <h2 class="detail-info-title" style="margin-bottom:4px;">
+                        {{ prop.property_type }} hosted by {{ prop.host.name }}
+                    </h2>
+                    <div style="color:var(--gray-500);font-size:0.95rem;">
+                        {{ prop.max_guests }} guest{{ 's' if prop.max_guests != 1 }} ·
+                        {{ prop.bedrooms }} bedroom{{ 's' if prop.bedrooms != 1 }} ·
+                        {{ prop.beds }} bed{{ 's' if prop.beds != 1 }} ·
+                        {{ prop.bathrooms }} bath{{ 's' if prop.bathrooms != 1 }}
+                    </div>
+                </div>
+                <img src="{{ 'https://ui-avatars.com/api/?name=' + prop.host.name + '&background=FF385C&color=fff&size=64' }}"
+                    alt="{{ prop.host.name }}" style="width:52px;height:52px;border-radius:50%;object-fit:cover;">
+            </div>
+        </div>
+
+        <!-- Highlights -->
+        <div class="detail-info-section">
+            <div class="property-highlights">
+                <div class="highlight-item">
+                    <i class="fas fa-door-open"></i>
+                    <div>
+                        <span class="highlight-title">Self check-in</span>
+                        <span class="highlight-desc">Check yourself in with the lockbox.</span>
+                    </div>
+                </div>
+                <div class="highlight-item">
+                    <i class="fas fa-medal"></i>
+                    <div>
+                        <span class="highlight-title">{{ prop.host.name }} is a Superhost</span>
+                        <span class="highlight-desc">Superhosts are experienced, highly-rated hosts.</span>
+                    </div>
+                </div>
+                <div class="highlight-item">
+                    <i class="fas fa-map-marker-alt"></i>
+                    <div>
+                        <span class="highlight-title">Great location</span>
+                        <span class="highlight-desc">{{ prop.city }}, {{ prop.country }}</span>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Description -->
+        <div class="detail-info-section">
+            <h2 class="detail-info-title">About this place</h2>
+            <p style="font-size:0.975rem;line-height:1.8;color:var(--gray-700);" id="descText">
+                {{ prop.description[:400] }}{% if prop.description|length > 400 %}…{% endif %}
+            </p>
+            {% if prop.description|length > 400 %}
+            <button
+                onclick="document.getElementById('descText').textContent='{{ prop.description|replace("'", "\\'")|replace('"', '
+                \\"') }}'; this.style.display='none' ;" class="btn btn-ghost mt-8" style="padding-left:0;">
+                Show more <i class="fas fa-chevron-right"></i>
+            </button>
+            {% endif %}
+        </div>
+
+        <!-- Amenities -->
+        {% if prop.amenities %}
+        <div class="detail-info-section">
+            <h2 class="detail-info-title">What this place offers</h2>
+            <div class="amenities-grid">
+                {% for amenity in prop.amenities %}
+                <div class="amenity-item">
+                    <i class="fas {{ amenity.icon }}"></i>
+                    <span>{{ amenity.name }}</span>
+                </div>
+                {% endfor %}
+            </div>
+        </div>
+        {% endif %}
+
+        <!-- Reviews -->
+        <div class="detail-info-section" id="reviews">
+            {% if prop.avg_rating > 0 %}
+            <h2 class="detail-info-title"><i class="fas fa-star"></i> {{ prop.avg_rating }} · {{ prop.review_count }}
+                review{{ 's' if prop.review_count != 1 }}</h2>
+
+            <!-- Rating Overview -->
+            <div class="rating-overview">
+                <div class="rating-big">
+                    <div class="number">{{ prop.avg_rating }}</div>
+                    <div class="stars">{% for i in range(5) %}<i
+                            class="{% if i < prop.avg_rating|int %}fas{% else %}far{% endif %} fa-star"></i>{% endfor %}
+                    </div>
+                    <div style="font-size:0.8rem;color:var(--gray-500);">out of 5</div>
+                </div>
+                <div class="rating-bars">
+                    {% for star in [5,4,3,2,1] %}
+                    {% set count = rating_counts.get(star, 0) %}
+                    {% set pct = (count / prop.review_count * 100)|int if prop.review_count else 0 %}
+                    <div class="rating-bar-row">
+                        <span style="width:20px;">{{ star }}</span>
+                        <div class="rating-bar-track">
+                            <div class="rating-bar-fill" style="width:{{ pct }}%;"></div>
+                        </div>
+                        <span style="width:28px;">{{ count }}</span>
+                    </div>
+                    {% endfor %}
+                </div>
+            </div>
+            {% else %}
+            <h2 class="detail-info-title">Reviews</h2>
+            <p style="color:var(--gray-500);">No reviews yet. Be the first to stay here!</p>
+            {% endif %}
+
+            <!-- Reviews List -->
+            <div class="reviews-list mt-24">
+                {% for review in reviews %}
+                <div class="review-item">
+                    <img src="{{ 'https://ui-avatars.com/api/?name=' + review.reviewer.name + '&background=random&size=44' }}"
+                        alt="{{ review.reviewer.name }}" class="reviewer-avatar">
+                    <div class="reviewer-details">
+                        <div class="reviewer-name">{{ review.reviewer.name }}</div>
+                        <div class="reviewer-date">{{ review.created_at.strftime('%B %Y') }}</div>
+                        <div class="review-stars">{% for i in range(review.rating) %}<i class="fas fa-star"></i>{%
+                            endfor %}{% for i in range(5 - review.rating) %}<i class="far fa-star"></i>{% endfor %}
+                        </div>
+                        <div class="review-text">{{ review.comment }}</div>
+                    </div>
+                </div>
+                {% endfor %}
+            </div>
+
+            <!-- Leave a Review -->
+            {% if current_user.is_authenticated and user_booking and user_booking.can_review %}
+            <div style="margin-top:32px;padding:24px;background:var(--gray-100);border-radius:var(--radius-lg); text-align: center;">
+                <h3 style="font-weight:700;margin-bottom:16px;">How was your stay?</h3>
+                <p style="color:var(--gray-500); margin-bottom: 24px;">Share your experience to help other travelers.</p>
+                <a href="{{ url_for('reviews.write_review', booking_id=user_booking.id) }}" class="btn btn-dark">Write a review</a>
+            </div>
+            {% endif %}
+        </div>
+    </div>
+
+    <!-- Booking Widget -->
+    <div>
+        <div class="booking-widget">
+            <div class="booking-price">
+                ${{ "%.0f"|format(prop.price_per_night) }}<span> / night</span>
+                {% if prop.avg_rating > 0 %}
+                <span style="font-size:0.875rem;font-weight:400;margin-left:8px;">
+                    <i class="fas fa-star" style="font-size:0.8rem;"></i> {{ prop.avg_rating }} · {{ prop.review_count
+                    }} review{{ 's' if prop.review_count != 1 }}
+                </span>
+                {% endif %}
+            </div>
+
+            {% if current_user.is_authenticated and current_user.id != prop.host_id %}
+            <form method="POST" action="{{ url_for('bookings.book', property_id=prop.id) }}" id="bookingForm">
+                <div class="date-inputs">
+                    <div class="date-input-group">
+                        <span class="date-label">Check in</span>
+                        <input type="text" class="date-input" name="check_in" id="checkIn" placeholder="Add date"
+                            readonly required>
+                    </div>
+                    <div class="date-input-group">
+                        <span class="date-label">Check out</span>
+                        <input type="text" class="date-input" name="check_out" id="checkOut" placeholder="Add date"
+                            readonly required>
+                    </div>
+                </div>
+                <div class="guest-input-group">
+                    <span class="guest-label">Guests</span>
+                    <div class="guest-control">
+                        <button type="button" class="guest-btn" id="decreaseGuests" onclick="changeGuests(-1)"
+                            disabled>−</button>
+                        <span class="guest-count-display" id="guestDisplay">1 guest</span>
+                        <button type="button" class="guest-btn" id="increaseGuests" onclick="changeGuests(1)">+</button>
+                        <input type="hidden" name="guests" id="guestsInput" value="1">
+                    </div>
+                </div>
+                <div class="form-group">
+                    <label class="form-label">Special requests (optional)</label>
+                    <textarea name="special_requests" class="form-control" rows="2"
+                        placeholder="Any special requests?"></textarea>
+                </div>
+                <div class="price-breakdown" id="priceBreakdown" style="display:none;">
+                    <div class="price-row">
+                        <span class="underline" id="nightsLabel">$0 × 0 nights</span>
+                        <span id="baseTotal">$0</span>
+                    </div>
+                    {% if prop.cleaning_fee > 0 %}
+                    <div class="price-row">
+                        <span class="underline">Cleaning fee</span>
+                        <span>${{ "%.0f"|format(prop.cleaning_fee) }}</span>
+                    </div>
+                    {% endif %}
+                    <div class="price-row">
+                        <span class="underline">Airbnb service fee</span>
+                        <span id="serviceFee">$0</span>
+                    </div>
+                    <div class="price-total">
+                        <span>Total</span>
+                        <span id="totalPrice">$0</span>
+                    </div>
+                </div>
+                <button type="submit" class="btn btn-primary btn-full btn-lg mt-16" id="reserveBtn">
+                    Reserve
+                </button>
+                <p style="text-align:center;font-size:0.85rem;color:var(--gray-500);margin-top:12px;">You won't be
+                    charged yet</p>
+            </form>
+            {% elif not current_user.is_authenticated %}
+            <a href="{{ url_for('auth.login') }}" class="btn btn-primary btn-full btn-lg">Log in to reserve</a>
+            {% else %}
+            <div
+                style="text-align:center;padding:16px;background:var(--gray-100);border-radius:var(--radius-md);font-size:0.9rem;color:var(--gray-500);">
+                This is your listing.
+                <a href="{{ url_for('listings.edit', id=prop.id) }}"
+                    style="color:var(--dark);font-weight:600;text-decoration:underline;">Edit it</a>
+            </div>
+            {% endif %}
+        </div>
+    </div>
+</div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+    const pricePerNight = {{ prop.price_per_night }};
+    const cleaningFee = {{ prop.cleaning_fee }};
+    const servicePct = {{ prop.service_fee_pct }};
+    const maxGuests = {{ prop.max_guests }};
+    let guestCount = 1;
+
+    flatpickr("#checkIn", {
+        minDate: "today",
+        dateFormat: "Y-m-d",
+        onChange: function (selectedDates, dateStr) {
+            if (selectedDates[0]) {
+                let nextDay = new Date(selectedDates[0]);
+                nextDay.setDate(nextDay.getDate() + 1);
+                outPicker.set('minDate', nextDay);
+            }
+            updatePrice();
+        }
+    });
+
+    const outPicker = flatpickr("#checkOut", {
+        minDate: "today",
+        dateFormat: "Y-m-d",
+        onChange: updatePrice
+    });
+
+    function updatePrice() {
+        const ci = document.getElementById('checkIn').value;
+        const co = document.getElementById('checkOut').value;
+        if (!ci || !co) { document.getElementById('priceBreakdown').style.display = 'none'; return; }
+        const diffMs = new Date(co) - new Date(ci);
+        const nights = Math.round(diffMs / (1000 * 60 * 60 * 24));
+        if (nights <= 0) return;
+        const base = nights * pricePerNight;
+        const service = Math.round(base * servicePct * 100) / 100;
+        const total = base + cleaningFee + service;
+        document.getElementById('nightsLabel').textContent = `$${pricePerNight.toFixed(0)} × ${nights} night${nights !== 1 ? 's' : ''}`;
+        document.getElementById('baseTotal').textContent = `$${base.toFixed(0)}`;
+        document.getElementById('serviceFee').textContent = `$${service.toFixed(2)}`;
+        document.getElementById('totalPrice').textContent = `$${total.toFixed(2)}`;
+        document.getElementById('priceBreakdown').style.display = 'block';
+    }
+
+    function changeGuests(delta) {
+        guestCount = Math.max(1, Math.min(maxGuests, guestCount + delta));
+        document.getElementById('guestDisplay').textContent = guestCount + ' guest' + (guestCount !== 1 ? 's' : '');
+        document.getElementById('guestsInput').value = guestCount;
+        document.getElementById('decreaseGuests').disabled = guestCount <= 1;
+        document.getElementById('increaseGuests').disabled = guestCount >= maxGuests;
+    }
+
+    function setRating(val) {
+        document.getElementById('ratingInput').value = val;
+        document.querySelectorAll('#starRating i').forEach((s, i) => {
+            s.className = i < val ? 'fas fa-star' : 'far fa-star';
+            s.style.color = i < val ? '#FF385C' : 'var(--gray-300)';
+        });
+    }
+
+    function openPhotoModal(event) {
+        event.stopPropagation();
+        document.getElementById('photoModal').style.display = 'flex';
+        document.body.style.overflow = 'hidden';
+    }
+
+    function closePhotoModal() {
+        document.getElementById('photoModal').style.display = 'none';
+        document.body.style.overflow = 'auto';
+    }
+
+    // Close modal on outside click
+    document.getElementById('photoModal').addEventListener('click', function(e) {
+        if (e.target === this) {
+            closePhotoModal();
+        }
+    });
+
+    // Keyboard close
+    document.addEventListener('keydown', function(e) {
+        if (e.key === 'Escape' && document.getElementById('photoModal').style.display === 'flex') {
+            closePhotoModal();
+        }
+    });
+</script>
+{% endblock %}

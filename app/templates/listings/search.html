@@ -1,0 +1,202 @@
+{% extends "base.html" %}
+{% block title %}Search Results{% endblock %}
+
+{% block content %}
+<div class="search-layout">
+    <!-- Filters Panel -->
+    <aside class="filters-panel">
+        <form method="GET" action="{{ url_for('listings.search') }}" id="filterForm">
+            <div class="filter-section">
+                <h3 class="filter-title">Where</h3>
+                <input type="text" name="city" class="form-control" placeholder="City or country" value="{{ city }}">
+            </div>
+            <div class="filter-section">
+                <h3 class="filter-title">Dates</h3>
+                <div class="form-group mb-16">
+                    <label class="form-label">Check in</label>
+                    <input type="text" name="check_in" id="filterCheckIn" class="form-control" placeholder="Add date"
+                        value="{{ check_in }}" readonly>
+                </div>
+                <div class="form-group">
+                    <label class="form-label">Check out</label>
+                    <input type="text" name="check_out" id="filterCheckOut" class="form-control" placeholder="Add date"
+                        value="{{ check_out }}" readonly>
+                </div>
+            </div>
+            <div class="filter-section">
+                <h3 class="filter-title">Guests</h3>
+                <input type="number" name="guests" class="form-control" min="1" max="20" value="{{ guests }}"
+                    placeholder="Number of guests">
+            </div>
+            <div class="filter-section">
+                <h3 class="filter-title">Price range</h3>
+                <div class="price-range">
+                    <div>
+                        <label class="form-label">Min $</label>
+                        <input type="number" name="min_price" class="price-input" min="0"
+                            value="{{ min_price if min_price else '' }}" placeholder="0">
+                    </div>
+                    <div>
+                        <label class="form-label">Max $</label>
+                        <input type="number" name="max_price" class="price-input" min="0"
+                            value="{{ max_price if max_price < 10000 else '' }}" placeholder="Any">
+                    </div>
+                </div>
+            </div>
+            <div class="filter-section">
+                <h3 class="filter-title">Property type</h3>
+                <div class="filter-group">
+                    {% for pt in property_types %}
+                    <label class="filter-checkbox">
+                        <input type="radio" name="property_type" value="{{ pt }}" {% if selected_type==pt %}checked{%
+                            endif %}> {{ pt }}
+                    </label>
+                    {% endfor %}
+                    <label class="filter-checkbox">
+                        <input type="radio" name="property_type" value="" {% if not selected_type %}checked{% endif %}>
+                        Any
+                    </label>
+                </div>
+            </div>
+            <div class="filter-section">
+                <h3 class="filter-title">Category</h3>
+                <div class="filter-group">
+                    {% set cat_icons =
+                    {'House':'🏠','Apartment':'🏢','Cabin':'🏕️','Beach':'🏖️','Countryside':'🌄','City':'🌆','Lake':'🏞️','Ski':'⛷️','Pool':'🏊','Tropical':'🌴','Castle':'🏰','Cave':'🕳️','Island':'🏝️','Farm':'🚜','Tiny home':'🛖','Treehouse':'🌳','Boat':'⛵','Desert':'🏜️'}
+                    %}
+                    {% for cat in categories %}
+                    <label class="filter-checkbox">
+                        <input type="radio" name="category" value="{{ cat }}" {% if selected_category==cat %}checked{%
+                            endif %}>
+                        {{ cat_icons.get(cat,'') }} {{ cat }}
+                    </label>
+                    {% endfor %}
+                    <label class="filter-checkbox">
+                        <input type="radio" name="category" value="" {% if not selected_category %}checked{% endif %}>
+                        All
+                    </label>
+                </div>
+            </div>
+            <button type="submit" class="btn btn-dark btn-full mt-16">Apply Filters</button>
+            <a href="{{ url_for('listings.search') }}" class="btn btn-outline btn-full mt-8">Clear All</a>
+        </form>
+    </aside>
+
+    <!-- Results Area -->
+    <div>
+        <div class="search-results-header">
+            <div class="results-count">
+                {% if city %}Stays in <strong>{{ city }}</strong> — {% endif %}
+                <strong>{{ pagination.total }}</strong> place{{ 's' if pagination.total != 1 }} found
+            </div>
+        </div>
+
+        <!-- Map -->
+        <div id="search-map"></div>
+
+        {% if properties %}
+        <div class="properties-grid">
+            {% for prop in properties %}
+            <div class="property-card" onclick="window.location='{{ url_for('listings.detail', id=prop.id) }}'">
+                <div class="property-img-wrap">
+                    {% if prop.cover_image and prop.cover_image != 'default_property.jpg' %}
+                    <img src="{{ url_for('static', filename='uploads/' + prop.cover_image) }}" alt="{{ prop.title }}"
+                        class="property-img" loading="lazy">
+                    {% else %}
+                    <div class="property-img-placeholder"><i class="fas fa-home"></i></div>
+                    {% endif %}
+                    {% if current_user.is_authenticated %}
+                    <button class="wishlist-btn {% if prop.id in wishlisted_ids %}active{% endif %}"
+                        onclick="toggleWishlist(event, {{ prop.id }}, this)">
+                        <i class="{% if prop.id in wishlisted_ids %}fas{% else %}far{% endif %} fa-heart"></i>
+                    </button>
+                    {% endif %}
+                </div>
+                <div class="property-card-body">
+                    <div class="property-card-header">
+                        <div class="property-card-title">{{ prop.city }}, {{ prop.country }}</div>
+                        {% if prop.avg_rating > 0 %}
+                        <div class="property-card-rating"><i class="fas fa-star"></i> {{ prop.avg_rating }}</div>
+                        {% endif %}
+                    </div>
+                    <div class="property-card-location">{{ prop.title }}</div>
+                    <div class="property-card-location text-sm mt-8">{{ prop.property_type }} · {{ prop.max_guests }}
+                        guests</div>
+                    <div class="property-card-price"><strong>${{ "%.0f"|format(prop.price_per_night) }}</strong> / night
+                    </div>
+                </div>
+            </div>
+            {% endfor %}
+        </div>
+
+        <!-- Pagination -->
+        {% if pagination.pages > 1 %}
+        <div class="pagination">
+            {% if pagination.has_prev %}
+            <a href="{{ url_for('listings.search', page=pagination.prev_num, city=city, check_in=check_in, check_out=check_out, guests=guests, min_price=min_price, max_price=max_price, property_type=selected_type, category=selected_category) }}"
+                class="page-btn"><i class="fas fa-chevron-left"></i></a>
+            {% endif %}
+            {% for p in pagination.iter_pages(left_edge=2, right_edge=2, left_current=2, right_current=2) %}
+            {% if p %}
+            <a href="{{ url_for('listings.search', page=p, city=city, check_in=check_in, check_out=check_out, guests=guests, min_price=min_price, max_price=max_price, property_type=selected_type, category=selected_category) }}"
+                class="page-btn {% if p == pagination.page %}active{% endif %}">{{ p }}</a>
+            {% else %}
+            <span class="page-btn" style="cursor:default;">…</span>
+            {% endif %}
+            {% endfor %}
+            {% if pagination.has_next %}
+            <a href="{{ url_for('listings.search', page=pagination.next_num, city=city, check_in=check_in, check_out=check_out, guests=guests, min_price=min_price, max_price=max_price, property_type=selected_type, category=selected_category) }}"
+                class="page-btn"><i class="fas fa-chevron-right"></i></a>
+            {% endif %}
+        </div>
+        {% endif %}
+
+        {% else %}
+        <div class="empty-state">
+            <i class="fas fa-search"></i>
+            <h3>No results found</h3>
+            <p>Try adjusting your search filters or exploring a different location.</p>
+            <a href="{{ url_for('listings.search') }}" class="btn btn-dark mt-16">Clear filters</a>
+        </div>
+        {% endif %}
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+    flatpickr("#filterCheckIn", {
+        minDate: "today",
+        dateFormat: "Y-m-d",
+        onChange: function(selectedDates) {
+            if (selectedDates[0]) {
+                document.getElementById("filterCheckOut")._flatpickr.set('minDate', selectedDates[0]);
+            }
+        }
+    });
+    flatpickr("#filterCheckOut", { minDate: "today", dateFormat: "Y-m-d" });
+
+    // Leaflet map
+    const map = L.map('search-map').setView([20, 0], 2);
+    L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+        attribution: '© OpenStreetMap contributors'
+    }).addTo(map);
+
+    const props = [
+        {% for prop in properties %}
+        { lat: {{ prop.latitude or 0 }}, lng: {{ prop.longitude or 0 }}, title: "{{ prop.title|replace('\"','') }}", price: {{ prop.price_per_night }}, id: {{ prop.id }} },
+        {% endfor %}
+    ];
+
+        const validProps = props.filter(p => p.lat !== 0 || p.lng !== 0);
+        if (validProps.length > 0) {
+            const bounds = [];
+            validProps.forEach(p => {
+                const marker = L.marker([p.lat, p.lng]).addTo(map);
+                marker.bindPopup(`<b>${p.title}</b><br>$${p.price}/night<br><a href="/listings/${p.id}" style="color:#FF385C;">View →</a>`);
+                bounds.push([p.lat, p.lng]);
+            });
+            map.fitBounds(bounds, { padding: [40, 40] });
+        }
+</script>
+{% endblock %}

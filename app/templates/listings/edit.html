@@ -1,0 +1,139 @@
+{% extends "base.html" %}
+{% block title %}Edit listing — {{ prop.title }}{% endblock %}
+
+{% block content %}
+<div class="form-page" style="max-width:860px;">
+    <div class="form-card">
+        <h1 class="form-title">Edit listing</h1>
+        <p class="form-subtitle">Update your listing details</p>
+        <form method="POST" enctype="multipart/form-data">
+            <div class="form-group">
+                <label class="form-label">Title *</label>
+                <input type="text" name="title" class="form-control" value="{{ prop.title }}" required>
+            </div>
+            <div class="form-group">
+                <label class="form-label">Description *</label>
+                <textarea name="description" class="form-control" rows="5" required>{{ prop.description }}</textarea>
+            </div>
+            <div class="form-row">
+                <div class="form-group">
+                    <label class="form-label">Property type</label>
+                    <select name="property_type" class="form-select">
+                        {% for pt in property_types %}<option value="{{ pt }}" {% if prop.property_type==pt %}selected{%
+                            endif %}>{{ pt }}</option>{% endfor %}
+                    </select>
+                </div>
+                <div class="form-group">
+                    <label class="form-label">Category</label>
+                    <select name="category" class="form-select">
+                        {% for cat in categories %}<option value="{{ cat }}" {% if prop.category==cat %}selected{% endif
+                            %}>{{ cat }}</option>{% endfor %}
+                    </select>
+                </div>
+            </div>
+            <div class="form-group">
+                <label class="form-label">Address *</label>
+                <input type="text" name="address" class="form-control" value="{{ prop.address }}" required>
+            </div>
+            <div class="form-row">
+                <div class="form-group">
+                    <label class="form-label">City *</label>
+                    <input type="text" name="city" class="form-control" value="{{ prop.city }}" required>
+                </div>
+                <div class="form-group">
+                    <label class="form-label">State</label>
+                    <input type="text" name="state" class="form-control" value="{{ prop.state }}">
+                </div>
+            </div>
+            <div class="form-group">
+                <label class="form-label">Country *</label>
+                <input type="text" name="country" class="form-control" value="{{ prop.country }}" required>
+            </div>
+            <div class="form-row-3">
+                <div class="form-group">
+                    <label class="form-label">Max guests</label>
+                    <input type="number" name="max_guests" class="form-control" value="{{ prop.max_guests }}" min="1">
+                </div>
+                <div class="form-group">
+                    <label class="form-label">Bedrooms</label>
+                    <input type="number" name="bedrooms" class="form-control" value="{{ prop.bedrooms }}" min="0">
+                </div>
+                <div class="form-group">
+                    <label class="form-label">Beds</label>
+                    <input type="number" name="beds" class="form-control" value="{{ prop.beds }}" min="1">
+                </div>
+            </div>
+            <div class="form-row">
+                <div class="form-group">
+                    <label class="form-label">Bathrooms</label>
+                    <input type="number" name="bathrooms" class="form-control" value="{{ prop.bathrooms }}" min="0.5"
+                        step="0.5">
+                </div>
+            </div>
+            <div class="form-group">
+                <label class="form-label">Amenities</label>
+                <div class="amenities-grid-check">
+                    {% set selected_ids = prop.amenities|map(attribute='id')|list %}
+                    {% for amenity in amenities %}
+                    <label class="amenity-check {% if amenity.id in selected_ids %}checked{% endif %}">
+                        <input type="checkbox" name="amenities" value="{{ amenity.id }}" {% if amenity.id in
+                            selected_ids %}checked{% endif %}
+                            onchange="this.closest('.amenity-check').classList.toggle('checked', this.checked)">
+                        <i class="fas {{ amenity.icon }}"></i> {{ amenity.name }}
+                    </label>
+                    {% endfor %}
+                </div>
+            </div>
+            <div class="form-row">
+                <div class="form-group">
+                    <label class="form-label">Price per night ($)</label>
+                    <input type="number" name="price_per_night" class="form-control" value="{{ prop.price_per_night }}"
+                        min="5">
+                </div>
+                <div class="form-group">
+                    <label class="form-label">Cleaning fee ($)</label>
+                    <input type="number" name="cleaning_fee" class="form-control" value="{{ prop.cleaning_fee }}"
+                        min="0">
+                </div>
+            </div>
+            <div class="form-group">
+                <label class="form-label">Replace photos (optional)</label>
+                <div class="image-upload-area" onclick="document.getElementById('editImagesInput').click()">
+                    <i class="fas fa-cloud-upload-alt"></i>
+                    <p>Click to upload new photos</p>
+                    <input type="file" id="editImagesInput" name="images" multiple accept="image/*"
+                        onchange="previewImages(this)">
+                </div>
+                <div class="image-preview-grid" id="imagePreviewGrid"></div>
+            </div>
+            <div style="display:flex;gap:12px;margin-top:24px;flex-wrap:wrap;">
+                <button type="submit" class="btn btn-dark">Save changes</button>
+                <a href="{{ url_for('listings.detail', id=prop.id) }}" class="btn btn-outline">Cancel</a>
+                <form method="POST" action="{{ url_for('listings.delete', id=prop.id) }}" style="margin-left:auto;"
+                    onsubmit="return confirm('Are you sure you want to delete this listing?');">
+                    <button type="submit" class="btn btn-danger"><i class="fas fa-trash"></i> Delete listing</button>
+                </form>
+            </div>
+        </form>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+    function previewImages(input) {
+        const grid = document.getElementById('imagePreviewGrid');
+        grid.innerHTML = '';
+        Array.from(input.files).forEach(file => {
+            const reader = new FileReader();
+            reader.onload = e => {
+                const div = document.createElement('div');
+                div.className = 'image-preview-item';
+                div.innerHTML = `<img src="${e.target.result}">`;
+                grid.appendChild(div);
+            };
+            reader.readAsDataURL(file);
+        });
+    }
+</script>
+{% endblock %}

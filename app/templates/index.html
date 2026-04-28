@@ -1,0 +1,178 @@
+{% extends "base.html" %}
+{% block title %}Airbnb Clone - Find your next stay{% endblock %}
+
+{% block content %}
+
+<!-- HERO -->
+<!-- <section class="hero">
+  <div class="hero-bg"></div>
+  <div class="hero-overlay"></div>
+  <div class="hero-content">
+    <h1 class="hero-title">Find your perfect stay, anywhere.</h1>
+    <p class="hero-subtitle">Discover unique homes, experiences, and places around the world.</p>
+    <form action="{{ url_for('listings.search') }}" method="GET" class="hero-search">
+      <div class="hero-search-field">
+        <label class="hero-search-label">Where</label>
+        <input class="hero-search-input" name="city" placeholder="Search destinations" autocomplete="off">
+      </div>
+      <div class="hero-search-field">
+        <label class="hero-search-label">Check in</label>
+        <input class="hero-search-input" name="check_in" id="heroCheckIn" placeholder="Add dates" readonly>
+      </div>
+      <div class="hero-search-field">
+        <label class="hero-search-label">Check out</label>
+        <input class="hero-search-input" name="check_out" id="heroCheckOut" placeholder="Add dates" readonly>
+      </div>
+      <div class="hero-search-field" style="border-right:none;">
+        <label class="hero-search-label">Guests</label>
+        <input class="hero-search-input" name="guests" type="number" min="1" placeholder="Add guests" value="1">
+      </div>
+      <button type="submit" class="hero-search-btn">
+        <i class="fas fa-search"></i> Search
+      </button>
+    </form>
+  </div>
+</section> -->
+
+<!-- CATEGORIES STRIP -->
+<div class="categories-wrapper">
+  <button class="categories-scroll-btn categories-scroll-left" onclick="scrollCategories(-1)">
+    <i class="fas fa-chevron-left"></i>
+  </button>
+  
+  <div class="categories-strip" id="categoriesStrip">
+    <a href="{{ url_for('listings.index') }}" class="category-pill {% if not selected_category %}active{% endif %}">
+      <span class="category-emoji">✨</span>
+      <span class="category-label">Trending</span>
+    </a>
+    {% set cat_emojis = {
+      'House': '🏠', 'Apartment': '🏢', 'Cabin': '🏕️',
+      'Beach': '🏖️', 'Countryside': '🌄', 'City': '🏙️',
+      'Lake': '💧', 'Ski': '🎿', 'Pool': '🏊', 'Tropical': '🌴',
+      'Castle': '🏰', 'Cave': '🕳️', 'Island': '🏝️', 'Farm': '🚜',
+      'Tiny home': '🛖', 'Treehouse': '🌳', 'Boat': '⛵', 'Desert': '🏜️'
+    } %}
+    {% for cat in categories %}
+    <a href="{{ url_for('listings.index', category=cat) }}" class="category-pill {% if selected_category == cat %}active{% endif %}" title="{{ cat }}">
+      <span class="category-emoji">{{ cat_emojis.get(cat, '📍') }}</span>
+      <span class="category-label">{{ cat }}</span>
+    </a>
+    {% endfor %}
+  </div>
+  
+  <button class="categories-scroll-btn categories-scroll-right" onclick="scrollCategories(1)">
+    <i class="fas fa-chevron-right"></i>
+  </button>
+</div>
+
+<!-- LISTINGS GRID -->
+<section class="section">
+  {% if properties %}
+    <div class="properties-grid" id="propertiesGrid">
+      {% for prop in properties %}
+      <div class="property-card">
+        <div class="property-img-wrap" onclick="window.location='{{ url_for('listings.detail', id=prop.id) }}'">
+          <div class="carousel-container">
+            {% if prop.image_list %}
+              {% for img in prop.image_list %}
+              <img src="{{ url_for('static', filename='uploads/' + img) }}" alt="{{ prop.title }}" class="carousel-slide property-img {% if loop.first %}active{% endif %}" loading="lazy">
+              {% endfor %}
+            {% elif prop.cover_image and prop.cover_image != 'default_property.jpg' %}
+              <img src="{{ url_for('static', filename='uploads/' + prop.cover_image) }}" alt="{{ prop.title }}" class="carousel-slide property-img active" loading="lazy">
+            {% else %}
+              <div class="property-img-placeholder carousel-slide active"><i class="fas fa-home"></i></div>
+            {% endif %}
+          </div>
+
+          <!-- Carousel controls -->
+          {% if prop.image_list or (prop.cover_image and prop.cover_image != 'default_property.jpg') %}
+            {% set image_count = prop.image_list|length if prop.image_list else 1 %}
+            {% if image_count > 1 %}
+            <button class="carousel-nav carousel-nav-prev" onclick="carouselNav(event, this, -1)" title="Previous image">
+              <i class="fas fa-chevron-left"></i>
+            </button>
+            <button class="carousel-nav carousel-nav-next" onclick="carouselNav(event, this, 1)" title="Next image">
+              <i class="fas fa-chevron-right"></i>
+            </button>
+            <div class="carousel-dots">
+              {% for i in range(image_count) %}
+              <div class="carousel-dot {% if i == 0 %}active{% endif %}" onclick="carouselGoTo(event, this, {{ i }})"></div>
+              {% endfor %}
+            </div>
+            {% endif %}
+          {% endif %}
+
+          {% if current_user.is_authenticated %}
+          <button class="wishlist-btn {% if prop.id in wishlisted_ids %}active{% endif %}"
+                  onclick="toggleWishlist(event, {{ prop.id }}, this)"
+                  title="Save to wishlist">
+            <i class="{% if prop.id in wishlisted_ids %}fas{% else %}far{% endif %} fa-heart"></i>
+          </button>
+          {% endif %}
+
+          {% if prop.avg_rating >= 4.8 %}
+            <div class="property-badge">⭐ Guest favourite</div>
+          {% endif %}
+        </div>
+        <div class="property-card-body" onclick="window.location='{{ url_for('listings.detail', id=prop.id) }}'">
+          <div class="property-card-header">
+            <div class="property-card-title">{{ prop.city }}, {{ prop.country }}</div>
+            {% if prop.avg_rating > 0 %}
+            <div class="property-card-rating">
+              <i class="fas fa-star"></i> {{ prop.avg_rating }}
+            </div>
+            {% else %}
+            <div class="property-card-rating text-muted"><i class="fas fa-star"></i> New</div>
+            {% endif %}
+          </div>
+          <div class="property-card-location">{{ prop.title }}</div>
+          <div class="property-card-location text-sm mt-8">{{ prop.bedrooms }} bedroom{{ 's' if prop.bedrooms != 1 }} · {{ prop.beds }} bed{{ 's' if prop.beds != 1 }}</div>
+          <div class="property-card-price">
+            <strong>${{ "%.0f"|format(prop.price_per_night) }}</strong> / night
+          </div>
+        </div>
+      </div>
+      {% endfor %}
+    </div>
+  {% else %}
+    <div class="empty-state">
+      <i class="fas fa-search"></i>
+      <h3>No listings yet</h3>
+      <p>Be the first to <a href="{{ url_for('listings.create') }}" style="text-decoration:underline;color:var(--dark);">create a listing</a>!</p>
+    </div>
+  {% endif %}
+</section>
+
+<!-- BECOME A HOST CTA -->
+{% if not current_user.is_authenticated or not current_user.is_host %}
+<section style="background:linear-gradient(135deg, #FF385C, #BD1E59); padding:64px 24px; text-align:center; color:white;">
+  <div style="max-width:640px;margin:0 auto;">
+    <h2 style="font-size:clamp(1.5rem,3vw,2.2rem);font-weight:800;margin-bottom:12px;">Become a host and earn</h2>
+    <p style="font-size:1.1rem;opacity:0.9;margin-bottom:32px;">Join millions of hosts welcoming guests to their homes every night.</p>
+    <a href="{{ url_for('listings.create') }}" class="btn btn-lg" style="background:white;color:var(--primary);border-radius:var(--radius-pill);">
+      <i class="fas fa-plus"></i> Start hosting
+    </a>
+  </div>
+</section>
+{% endif %}
+
+{% endblock %}
+
+{% block extra_js %}
+<script>
+  // Hero date pickers
+  flatpickr("#heroCheckIn", {
+    minDate: "today",
+    dateFormat: "Y-m-d",
+    onChange: function(selectedDates) {
+      if (selectedDates[0]) {
+        checkOut._flatpickr.set('minDate', selectedDates[0]);
+      }
+    }
+  });
+  const checkOut = document.getElementById("heroCheckOut");
+  flatpickr(checkOut, { minDate: "today", dateFormat: "Y-m-d" });
+
+
+</script>
+{% endblock %}

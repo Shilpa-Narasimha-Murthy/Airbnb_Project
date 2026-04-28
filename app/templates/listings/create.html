@@ -1,0 +1,173 @@
+{% extends "base.html" %}
+{% block title %}Create a new listing{% endblock %}
+
+{% block content %}
+<div class="form-page" style="max-width:860px;">
+    <div class="form-card">
+        <h1 class="form-title">List your space</h1>
+        <p class="form-subtitle">Share your home and earn extra income</p>
+
+        <form method="POST" enctype="multipart/form-data" id="createForm">
+            <!-- Step 1: Basics -->
+            <div
+                style="background:var(--gray-100);border-radius:var(--radius-md);padding:16px 20px;margin-bottom:28px;font-weight:700;font-size:0.95rem;color:var(--primary);">
+                <i class="fas fa-home"></i> Step 1: Basic Info
+            </div>
+            <div class="form-group">
+                <label class="form-label">Listing title *</label>
+                <input type="text" name="title" class="form-control"
+                    placeholder="e.g. Cozy downtown studio with city views" required maxlength="200">
+            </div>
+            <div class="form-group">
+                <label class="form-label">Description *</label>
+                <textarea name="description" class="form-control" rows="5"
+                    placeholder="Describe your space – what makes it special, what guests can access, the neighbourhood..."
+                    required></textarea>
+            </div>
+            <div class="form-row">
+                <div class="form-group">
+                    <label class="form-label">Property type *</label>
+                    <select name="property_type" class="form-select" required>
+                        {% for pt in property_types %}
+                        <option value="{{ pt }}">{{ pt }}</option>
+                        {% endfor %}
+                    </select>
+                </div>
+                <div class="form-group">
+                    <label class="form-label">Category *</label>
+                    <select name="category" class="form-select" required>
+                        {% for cat in categories %}
+                        <option value="{{ cat }}">{{ cat }}</option>
+                        {% endfor %}
+                    </select>
+                </div>
+            </div>
+
+            <!-- Step 2: Location -->
+            <div
+                style="background:var(--gray-100);border-radius:var(--radius-md);padding:16px 20px;margin:28px 0;font-weight:700;font-size:0.95rem;color:var(--primary);">
+                <i class="fas fa-map-marker-alt"></i> Step 2: Location
+            </div>
+            <div class="form-group">
+                <label class="form-label">Street address *</label>
+                <input type="text" name="address" class="form-control" placeholder="123 Main Street, Apt 4B" required>
+            </div>
+            <div class="form-row">
+                <div class="form-group">
+                    <label class="form-label">City *</label>
+                    <input type="text" name="city" class="form-control" placeholder="New York" required>
+                </div>
+                <div class="form-group">
+                    <label class="form-label">State / Province</label>
+                    <input type="text" name="state" class="form-control" placeholder="NY">
+                </div>
+            </div>
+            <div class="form-group">
+                <label class="form-label">Country *</label>
+                <input type="text" name="country" class="form-control" placeholder="United States" required>
+            </div>
+
+            <!-- Step 3: Details -->
+            <div
+                style="background:var(--gray-100);border-radius:var(--radius-md);padding:16px 20px;margin:28px 0;font-weight:700;font-size:0.95rem;color:var(--primary);">
+                <i class="fas fa-bed"></i> Step 3: Property Details
+            </div>
+            <div class="form-row-3">
+                <div class="form-group">
+                    <label class="form-label">Max guests *</label>
+                    <input type="number" name="max_guests" class="form-control" min="1" max="30" value="2" required>
+                </div>
+                <div class="form-group">
+                    <label class="form-label">Bedrooms</label>
+                    <input type="number" name="bedrooms" class="form-control" min="0" max="20" value="1">
+                </div>
+                <div class="form-group">
+                    <label class="form-label">Beds</label>
+                    <input type="number" name="beds" class="form-control" min="1" max="30" value="1">
+                </div>
+            </div>
+            <div class="form-row">
+                <div class="form-group">
+                    <label class="form-label">Bathrooms</label>
+                    <input type="number" name="bathrooms" class="form-control" min="0.5" max="20" step="0.5" value="1">
+                </div>
+                <div></div>
+            </div>
+
+            <!-- Step 4: Amenities -->
+            <div
+                style="background:var(--gray-100);border-radius:var(--radius-md);padding:16px 20px;margin:28px 0;font-weight:700;font-size:0.95rem;color:var(--primary);">
+                <i class="fas fa-star"></i> Step 4: Amenities
+            </div>
+            <div class="amenities-grid-check">
+                {% for amenity in amenities %}
+                <label class="amenity-check">
+                    <input type="checkbox" name="amenities" value="{{ amenity.id }}">
+                    <i class="fas {{ amenity.icon }}"></i> {{ amenity.name }}
+                </label>
+                {% endfor %}
+            </div>
+
+            <!-- Step 5: Pricing -->
+            <div
+                style="background:var(--gray-100);border-radius:var(--radius-md);padding:16px 20px;margin:28px 0;font-weight:700;font-size:0.95rem;color:var(--primary);">
+                <i class="fas fa-tag"></i> Step 5: Pricing
+            </div>
+            <div class="form-row">
+                <div class="form-group">
+                    <label class="form-label">Price per night (USD) *</label>
+                    <input type="number" name="price_per_night" class="form-control" min="5" step="1"
+                        placeholder="e.g. 85" required>
+                </div>
+                <div class="form-group">
+                    <label class="form-label">Cleaning fee (USD)</label>
+                    <input type="number" name="cleaning_fee" class="form-control" min="0" step="1" placeholder="e.g. 30"
+                        value="0">
+                </div>
+            </div>
+
+            <!-- Step 6: Photos -->
+            <div
+                style="background:var(--gray-100);border-radius:var(--radius-md);padding:16px 20px;margin:28px 0;font-weight:700;font-size:0.95rem;color:var(--primary);">
+                <i class="fas fa-camera"></i> Step 6: Photos
+            </div>
+            <div class="image-upload-area" onclick="document.getElementById('imagesInput').click()">
+                <i class="fas fa-cloud-upload-alt"></i>
+                <p><strong>Click to upload</strong> or drag and drop</p>
+                <p style="font-size:0.8rem;margin-top:4px;">PNG, JPG, WEBP up to 16MB each · Select multiple</p>
+                <input type="file" id="imagesInput" name="images" multiple accept="image/*"
+                    onchange="previewImages(this)">
+            </div>
+            <div class="image-preview-grid" id="imagePreviewGrid"></div>
+
+            <button type="submit" class="btn btn-primary btn-full btn-lg mt-24">
+                <i class="fas fa-check"></i> Publish listing
+            </button>
+        </form>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+    function previewImages(input) {
+        const grid = document.getElementById('imagePreviewGrid');
+        grid.innerHTML = '';
+        Array.from(input.files).forEach(file => {
+            const reader = new FileReader();
+            reader.onload = e => {
+                const div = document.createElement('div');
+                div.className = 'image-preview-item';
+                div.innerHTML = `<img src="${e.target.result}" alt="Preview">`;
+                grid.appendChild(div);
+            };
+            reader.readAsDataURL(file);
+        });
+    }
+    document.querySelectorAll('.amenity-check').forEach(label => {
+        label.querySelector('input').addEventListener('change', function () {
+            label.classList.toggle('checked', this.checked);
+        });
+    });
+</script>
+{% endblock %}
